@@ -37,11 +37,18 @@ Merchant servers do not set it, so they keep calling production.
    docker compose up -d tornado-server react-front dc-nginx dc-celery-tasks
    ```
 
-2. Create the local PosClient (from `webserver/`):
+2. Create the local PosClient (from `webserver/`), then add `funnel_variants`. The script
+   leaves it out, and `/pos/order/create` returns 500 without it. Real merchants always have
+   it (backoffice and self-registration set it). The script deletes and recreates the
+   PosClient, so run both commands together:
 
    ```bash
    ./run_script_local.sh app/scripts/pos/onboarding/magento2_test.py
+   docker exec apurata-dc-mongo-1 mongosh apurata --quiet --eval \
+     'db.pos_client.updateOne({client_id: "magento2_test"}, {$set: {funnel_variants: {skip_id_validation: true}}})'
    ```
+
+   `skip_id_validation` skips identity photos; it only applies to test merchants.
 
 3. Start Magento and download it. Packages come from the public Mage-OS mirror, so no
    repo.magento.com keys are needed. The audit block is disabled only for this local copy:
@@ -129,7 +136,7 @@ regenerates DI on demand).
 | Symptom | Cause |
 |---|---|
 | aCuotaz missing at checkout | Cart outside 100–2000 PEN, currency not PEN, or the webserver at `:9000` is down |
-| `/pos/order/create` returns 500 (`funnel_variants`) | PosClient created by an old onboarding script; rerun step 2 |
+| `/pos/order/create` returns 500 (`funnel_variants`) | PosClient has no `funnel_variants`; run the `mongosh` command from step 2 |
 | Funded event never fires on the Apurata side | Celery cannot reach Mongo, often because local AWS credentials expired (`aws login`, then `webserver/sync_aws_login_credentials.sh`, restart `dc-celery-tasks`) |
 | `network apurata_default not found` | The root Apurata stack is not running (step 1) |
 
