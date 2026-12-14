@@ -1,6 +1,5 @@
 # Dev-only files: keep them out of the Composer/Packagist archive merchants install.
 /docker export-ignore
 /docker-compose.yml export-ignore
-/README.dev.md export-ignore
 /.gitattributes export-ignore
 /.vscode export-ignore
