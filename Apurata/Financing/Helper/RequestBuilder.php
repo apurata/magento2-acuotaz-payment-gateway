@@ -19,7 +19,9 @@ class RequestBuilder
     public function makeCurlToApurata($method, $path, $data = null, $fire_and_forget = false, $extra_headers = [])
     {
         $ch = curl_init();
-        $url = ConfigData::APURATA_DOMAIN . $path;
+        // APURATA_API_DOMAIN: local dev only (docker-compose.yml points it at the local webserver).
+        // Merchant servers never set it, so they keep calling production.
+        $url = (getenv('APURATA_API_DOMAIN') ?: ConfigData::APURATA_DOMAIN) . $path;
         curl_setopt($ch, CURLOPT_URL, $url);
         // Timeouts
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);    // seconds
