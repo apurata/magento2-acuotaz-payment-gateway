@@ -1,0 +1,71 @@
+# Local Magento 2.4.8 / PHP 8.3 — see README.dev.md.
+# Shop http://magento.localhost:8082 | Admin http://magento.localhost:8082/admin
+# *.localhost resolves to 127.0.0.1 in browsers/curl; inside the Apurata docker network the
+# alias below points it at this container, so webserver webhooks reach the same base URL.
+# admin / apurata123
+# Module bind-mounted at app/code/Apurata (do not chown it: breaks host git).
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mg-apurata-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: magento
+    volumes:
+      - mg_apurata_db:/var/lib/mysql
+    networks:
+      - mg_apurata_net
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    container_name: mg-apurata-opensearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - mg_apurata_os:/usr/share/opensearch/data
+    networks:
+      - mg_apurata_net
+
+  magento:
+    build: ./docker/magento
+    image: mg-apurata-magento:2.4.8-php8.3
+    container_name: mg-apurata-shop
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - opensearch
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      # Browser redirects go to the host; server-side API calls from inside the container.
+      APURATA_DOMAIN: http://localhost:9000
+      APURATA_API_DOMAIN: http://host.docker.internal:9000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - mg_apurata_html:/var/www/html
+      - type: bind
+        source: ./Apurata
+        target: /var/www/html/app/code/Apurata
+    networks:
+      mg_apurata_net:
+      apurata_backend:
+        aliases:
+          - magento.localhost
+
+volumes:
+  mg_apurata_db:
+  mg_apurata_os:
+  mg_apurata_html:
+
+networks:
+  mg_apurata_net:
+  # Root apurata/ stack (tornado-server, celery). Start it first: docker compose up -d (from apurata/).
+  apurata_backend:
+    external: true
+    name: apurata_default
