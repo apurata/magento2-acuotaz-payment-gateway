@@ -7,6 +7,8 @@ use Apurata\Financing\Helper\ConfigReader;
 use Apurata\Financing\Helper\ErrorHandler;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\Json;
@@ -29,6 +31,11 @@ class HandleEventTest extends TestCase
     private ?int $httpCode;
     private ?array $body;
     private array $logged;
+
+    protected function tearDown(): void
+    {
+        ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+    }
 
     protected function setUp(): void
     {
@@ -139,12 +146,17 @@ class HandleEventTest extends TestCase
             $this->createMock(ModuleListInterface::class)
         );
 
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->method('get')->willReturnCallback(
+            fn ($class) => $class === LoggerInterface::class ? $logger : $this->createMock($class)
+        );
+        ObjectManager::setInstance($objectManager);
+
         $dependencies = [
             Context::class => $context,
             ScopeConfigInterface::class => $scopeConfig,
             Order::class => $order,
             ErrorHandler::class => $errorHandler,
-            LoggerInterface::class => $logger,
         ];
         $args = [];
         foreach ((new \ReflectionClass(HandleEvent::class))->getConstructor()->getParameters() as $parameter) {

@@ -16,6 +16,7 @@ use Apurata\Financing\Helper\ErrorHandler;
 use Magento\Sales\Model\Service\InvoiceService;
 use Magento\Sales\Model\Order\Email\Sender\InvoiceSender;
 use Magento\Framework\DB\Transaction;
+use Magento\Framework\App\ObjectManager;
 use Psr\Log\LoggerInterface;
 
 
@@ -30,8 +31,7 @@ class HandleEvent extends Action
         private ErrorHandler $errorHandler,
         private InvoiceService $invoiceService,
         private InvoiceSender $invoiceSender,
-        private Transaction $transaction,
-        private LoggerInterface $logger
+        private Transaction $transaction
     ) {
         return parent::__construct($context);
     }
@@ -105,7 +105,10 @@ class HandleEvent extends Action
      */
     private function logRejection(string $reason): void
     {
-        $this->logger->warning('Apurata webhook rejected: ' . $reason, [
+        // Not a constructor argument on purpose: a merchant who updates and forgets setup:di:compile
+        // keeps a compiled constructor with the old arguments, and a new one would stop every webhook.
+        $logger = ObjectManager::getInstance()->get(LoggerInterface::class);
+        $logger->warning('Apurata webhook rejected: ' . $reason, [
             'order_id' => $this->safeLogValue($this->getRequest()->getParam('order_id')),
             'event' => $this->safeLogValue($this->getRequest()->getParam('event')),
             'client_ip' => $this->safeLogValue($this->getRequest()->getClientIp()),
