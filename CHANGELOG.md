@@ -9,6 +9,7 @@
   browser session or customer account that placed the order. All other requests go to the cart.
 - The order status notification from Apurata now compares its secret in constant time and
   rejects requests when no secret is configured.
+- Removed a public debug endpoint.
 
 ### Upgrade notes
 
