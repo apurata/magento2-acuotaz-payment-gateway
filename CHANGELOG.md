@@ -25,6 +25,7 @@
 
 - Orders placed with 0.4.8 or earlier that are still in the aCuotaz process keep working when
   the buyer returns in the same browser.
-- Run `bin/magento setup:di:compile` after updating if the store runs in production mode. In
-  developer mode, delete `generated/code/Apurata` and flush the cache instead; stale generated
-  code makes the changed controllers fail with an error 500.
+- Run `bin/magento setup:upgrade` and `bin/magento setup:di:compile` after updating if the store
+  runs in production mode. In developer mode, delete `generated/code/Apurata` and flush the cache
+  instead. Without it the return URL (`Success`) and the payment start (`Intent`) answer with an
+  error 500; the Apurata order status notification keeps working.
