@@ -14,6 +14,13 @@
   reason (no header, wrong type, wrong token, no secret configured), the order id, the event and
   the caller's IP. The token itself is never logged.
 
+### Other
+
+- The plugin version reported to Apurata now comes from Composer (the release tag) instead of
+  `module.xml`, so it shows 0.4.9 and not 0.4.4. `module.xml` keeps `setup_version` 0.4.4 because
+  raising it makes Magento ask every merchant to run `setup:upgrade` before the store loads.
+  Installs copied into `app/code` keep reporting `setup_version`.
+
 ### Upgrade notes
 
 - Orders placed with 0.4.8 or earlier that are still in the aCuotaz process keep working when
