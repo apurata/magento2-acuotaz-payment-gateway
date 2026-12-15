@@ -3,3 +3,5 @@
 /docker-compose.yml export-ignore
 /.gitattributes export-ignore
 /.vscode export-ignore
+/dev export-ignore
+/run_tests.sh export-ignore

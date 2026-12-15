@@ -1,1 +1,4 @@
 /vendor/
+/dev/tests/composer.lock
+/dev/tests/vendor/
+/dev/tests/.composer/

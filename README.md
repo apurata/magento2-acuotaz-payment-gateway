@@ -131,6 +131,17 @@ docker exec -u www-data mg-apurata-shop php /var/www/html/bin/magento cache:flus
 After changing `etc/*.xml` or adding classes, run `bin/magento setup:upgrade` (developer mode
 regenerates DI on demand).
 
+### Unit tests
+
+```bash
+./run_tests.sh                       # whole suite
+./run_tests.sh --filter SuccessTest  # one test class
+```
+
+Only Docker is needed and the store does not have to be running. The script installs PHPUnit and
+the Magento packages the tests mock from the public Mage-OS mirror into `dev/tests/vendor` (about
+30 s the first time, cached afterwards). Tests live in `Apurata/Financing/Test/Unit/`.
+
 ### Troubleshooting
 
 | Symptom | Cause |
