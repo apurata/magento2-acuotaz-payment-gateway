@@ -9,10 +9,15 @@
   browser session or customer account that placed the order. All other requests go to the cart.
 - The order status notification from Apurata now compares its secret in constant time and
   rejects requests when no secret is configured.
-- Removed a public debug endpoint.
+- Removed a public debug endpoint. It returned the request headers, including the webhook secret.
+- A refused order status notification from Apurata is now logged in `var/log/system.log` with the
+  reason (no header, wrong type, wrong token, no secret configured), the order id, the event and
+  the caller's IP. The token itself is never logged.
 
 ### Upgrade notes
 
 - Orders placed with 0.4.8 or earlier that are still in the aCuotaz process keep working when
   the buyer returns in the same browser.
-- Run `bin/magento setup:di:compile` after updating if the store runs in production mode.
+- Run `bin/magento setup:di:compile` after updating if the store runs in production mode. In
+  developer mode, delete `generated/code/Apurata` and flush the cache instead; stale generated
+  code makes the changed controllers fail with an error 500.
