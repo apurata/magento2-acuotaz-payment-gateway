@@ -77,14 +77,15 @@ class HandleEvent extends Action
             $response->setData(['message' => __('Without Apurata header')]);
             return false;
         }
-        list($auth_type, $token) = explode(' ', $auth);
+        [$auth_type, $token] = array_pad(explode(' ', $auth, 2), 2, '');
         if (strtolower($auth_type) != 'bearer') {
             $response->setHttpResponseCode(Exception::HTTP_BAD_REQUEST);
             $response->setData(['message' => __('Invalid authorization type')]);
             return false;
         }
-        $secret_token = $this->scopeConfig->getValue(ConfigData::SECRET_TOKEN_CONFIG_PATH, ScopeInterface::SCOPE_STORE);
-        if ($token != $secret_token) {
+        $secret_token = (string) $this->scopeConfig->getValue(ConfigData::SECRET_TOKEN_CONFIG_PATH, ScopeInterface::SCOPE_STORE);
+        // An unconfigured secret must not accept an empty token; hash_equals avoids timing leaks.
+        if ($secret_token === '' || !hash_equals($secret_token, (string) $token)) {
             $response->setHttpResponseCode(Exception::HTTP_BAD_REQUEST);
             $response->setData(['message' => __('Invalid authorization token')]);
             return false;
