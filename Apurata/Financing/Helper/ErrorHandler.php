@@ -61,7 +61,7 @@ class ErrorHandler
                 'platform' => [
                     'php_version'       => PHP_VERSION,
                     'magento_version'   => $this->productMetadata->getVersion(),
-                    'plugin_version'    => $this->moduleList->getOne('Apurata_Financing')['setup_version'],
+                    'plugin_version'    => PluginVersion::get($this->moduleList),
                 ],
                 'runtime' => [
                     'name' => 'php',

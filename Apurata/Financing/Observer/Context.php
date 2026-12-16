@@ -7,6 +7,7 @@ use Apurata\Financing\Helper\RequestBuilder;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\Module\ModuleListInterface;
 use Apurata\Financing\Helper\ErrorHandler;
+use Apurata\Financing\Helper\PluginVersion;
 
 class Context implements ObserverInterface
 {
@@ -24,7 +25,7 @@ class Context implements ObserverInterface
         return $this->errorHandler->neverRaise(function () {
             $client_id = $this->requestBuilder->configReader->getClientId();
             $magento_version = $this->productMetadata->getVersion();
-            $plugin_version = $this->moduleList->getOne('Apurata_Financing')['setup_version'];
+            $plugin_version = PluginVersion::get($this->moduleList);
             $url = "/pos/client/" . $client_id . "/context";
             $this->requestBuilder->makeCurlToApurata("POST", $url, [
                 "php_version"        => phpversion(),

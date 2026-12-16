@@ -4,6 +4,7 @@ namespace Apurata\Financing\Controller\Order;
 
 use Apurata\Financing\Helper\ConfigData;
 use Apurata\Financing\Helper\RequestBuilder;
+use Apurata\Financing\Helper\SuccessToken;
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
@@ -21,7 +22,8 @@ class Intent extends Action
         private UrlInterface $urlBuilder,
         private RequestBuilder $requestBuilder,
         private \Magento\Customer\Model\Session $customerSession2,
-        private ErrorHandler $errorHandler
+        private ErrorHandler $errorHandler,
+        private SuccessToken $successToken
     ) {
         return parent::__construct($context);
     }
@@ -80,7 +82,12 @@ class Intent extends Action
         $failUrl = $this->urlBuilder->getUrl(ConfigData::FINANCING_FAIL_URL);
         $successUrl = $this->urlBuilder->getUrl(
             ConfigData::FINANCING_SUCCESS_URL,
-            ['_query' => ['order_id' => $order->getId(), 'store_code' => $order->getStore()->getCode()]]
+            ['_query' => [
+                'order_id' => $order->getId(),
+                'store_code' => $order->getStore()->getCode(),
+                // Proves to the Success controller that the visitor came back through aCuotaz.
+                'token' => $this->successToken->getOrCreate($order),
+            ]]
         );
         $intentParams = [
             'pos_client_id' => $this->getRequest()->getParam('pos_client_id'),

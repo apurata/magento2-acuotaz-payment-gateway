@@ -16,6 +16,8 @@ use Apurata\Financing\Helper\ErrorHandler;
 use Magento\Sales\Model\Service\InvoiceService;
 use Magento\Sales\Model\Order\Email\Sender\InvoiceSender;
 use Magento\Framework\DB\Transaction;
+use Magento\Framework\App\ObjectManager;
+use Psr\Log\LoggerInterface;
 
 
 class HandleEvent extends Action
@@ -75,21 +77,47 @@ class HandleEvent extends Action
         if (!$auth) {
             $response->setHttpResponseCode(Exception::HTTP_BAD_REQUEST);
             $response->setData(['message' => __('Without Apurata header')]);
+            $this->logRejection('missing Apurata-Auth header');
             return false;
         }
-        list($auth_type, $token) = explode(' ', $auth);
+        [$auth_type, $token] = array_pad(explode(' ', $auth, 2), 2, '');
         if (strtolower($auth_type) != 'bearer') {
             $response->setHttpResponseCode(Exception::HTTP_BAD_REQUEST);
             $response->setData(['message' => __('Invalid authorization type')]);
+            $this->logRejection('authorization type is not Bearer');
             return false;
         }
-        $secret_token = $this->scopeConfig->getValue(ConfigData::SECRET_TOKEN_CONFIG_PATH, ScopeInterface::SCOPE_STORE);
-        if ($token != $secret_token) {
+        $secret_token = (string) $this->scopeConfig->getValue(ConfigData::SECRET_TOKEN_CONFIG_PATH, ScopeInterface::SCOPE_STORE);
+        // An unconfigured secret must not accept an empty token; hash_equals avoids timing leaks.
+        if ($secret_token === '' || !hash_equals($secret_token, (string) $token)) {
             $response->setHttpResponseCode(Exception::HTTP_BAD_REQUEST);
             $response->setData(['message' => __('Invalid authorization token')]);
+            $this->logRejection($secret_token === '' ? 'no secret token configured in the store' : 'token does not match the store secret');
             return false;
         }
         return true;
+    }
+
+    /**
+     * Records why a webhook was refused so a merchant can diagnose it from system.log.
+     * Never writes the token or any header value: the secret must not reach the logs, and
+     * order_id and event come from the caller, so they are reduced to a safe charset.
+     */
+    private function logRejection(string $reason): void
+    {
+        // Not a constructor argument on purpose: a merchant who updates and forgets setup:di:compile
+        // keeps a compiled constructor with the old arguments, and a new one would stop every webhook.
+        $logger = ObjectManager::getInstance()->get(LoggerInterface::class);
+        $logger->warning('Apurata webhook rejected: ' . $reason, [
+            'order_id' => $this->safeLogValue($this->getRequest()->getParam('order_id')),
+            'event' => $this->safeLogValue($this->getRequest()->getParam('event')),
+            'client_ip' => $this->safeLogValue($this->getRequest()->getClientIp()),
+        ]);
+    }
+
+    private function safeLogValue($value): string
+    {
+        return is_scalar($value) ? substr(preg_replace('/[^A-Za-z0-9_.:-]/', '', (string) $value), 0, 45) : '';
     }
 
     private function processEvent($order, $event, $response)
