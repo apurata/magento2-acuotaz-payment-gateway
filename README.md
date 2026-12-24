@@ -15,7 +15,7 @@ bind-mounted at `app/code/Apurata`, so edits on the host apply without reinstall
 |---|---|
 | Shop | http://magento.localhost:8082 |
 | Admin | http://magento.localhost:8082/admin (`admin` / `apurata123`) |
-| PosClient (local Mongo) | `magento2_test`, token `f03f88aae53b4d7ba711c86cd74e4ed0` |
+| PosClient (local Mongo) | `magento2_test`; read its token from local Mongo (step 2) |
 
 `*.localhost` resolves to 127.0.0.1 in browsers and curl. Inside the Apurata Docker network
 `magento.localhost` is an alias of the Magento container, so the local webserver reaches the
@@ -49,6 +49,14 @@ Merchant servers do not set it, so they keep calling production.
    ```
 
    `skip_id_validation` skips identity photos; it only applies to test merchants.
+
+   Read the token the script generated; steps 4 and "Simulating a purchase" use it as
+   `<magento2_test_token>`:
+
+   ```bash
+   docker exec apurata-dc-mongo-1 mongosh apurata --quiet --eval \
+     'db.pos_client.findOne({client_id: "magento2_test"}).token'
+   ```
 
 3. Start Magento and download it. Packages come from the public Mage-OS mirror, so no
    repo.magento.com keys are needed. The audit block is disabled only for this local copy:
@@ -86,7 +94,7 @@ Merchant servers do not set it, so they keep calling production.
      php bin/magento config:set payment/apurata_financing/active 1 &&
      php bin/magento config:set payment/apurata_financing/allow_http 1 &&
      php bin/magento config:set payment/apurata_financing/apurata_client_id magento2_test &&
-     php bin/magento config:set payment/apurata_financing/secret_token f03f88aae53b4d7ba711c86cd74e4ed0 &&
+     php bin/magento config:set payment/apurata_financing/secret_token <magento2_test_token> &&
      php bin/magento cache:flush'
    ```
 
@@ -98,9 +106,7 @@ Merchant servers do not set it, so they keep calling production.
 1. Buy the product as a guest and choose **Cuotas sin tarjeta de crédito - aCuotaz**.
    Peruvian addresses need a region (e.g. Lima).
 2. Magento creates the order as `pending` and redirects to the local aCuotaz simulator.
-3. Move the lend forward with the local `/cheats/*` endpoints (see `apurata/e2e/helpers/cheats.py`).
-   `give-me-the-money` refuses a DNI that already has a FUNDED lend in the local DB. DNIs in
-   `TEST_DNIS` (e.g. `14159265`) skip that check.
+3. Move the lend forward with the local development helpers of the Apurata monorepo (`e2e/`).
 4. The local webserver never sends webhooks (`webhook_service.py`, non-PROD only). Replay what
    `app/services/pos/magentoTwo.py` sends, from a container on the Apurata network:
 
@@ -108,7 +114,7 @@ Merchant servers do not set it, so they keep calling production.
    docker exec -i apurata-dc-celery-tasks-1 python - <<'EOF'
    import requests
    s = requests.Session()
-   s.headers.update({'Apurata-Auth': 'Bearer f03f88aae53b4d7ba711c86cd74e4ed0',
+   s.headers.update({'Apurata-Auth': 'Bearer <magento2_test_token>',
                      'Content-type': 'application/json'})
    for ev in ['approved', 'validated', 'funded']:
        r = s.get(f'http://magento.localhost:8082/apuratafinancing/order/handleevent'
